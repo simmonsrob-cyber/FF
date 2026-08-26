@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Rob Flight Family Message</title>
+<style>
+  :root{
+    --bg:#0b0f14;
+    --panel:#121821;
+    --panel-2:#182130;
+    --line:#232e3d;
+    --text:#e8edf2;
+    --muted:#7c8a99;
+    --amber:#ffb100;
+    --cyan:#52d6c8;
+    --danger:#ff6b6b;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:var(--bg);
+    color:var(--text);
+    font-family:'IBM Plex Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    min-height:100vh;
+  }
+  .mono{font-family:'IBM Plex Mono', 'SF Mono', Consolas, monospace;}
+
+  .wrap{max-width:760px;margin:0 auto;padding:20px 16px 80px;}
+
+  /* Strip / readout header */
+  .strip{
+    background:linear-gradient(180deg, var(--panel-2), var(--panel));
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px 18px;
+    margin-bottom:18px;
+    position:relative;
+    overflow:hidden;
+  }
+  .strip::before{
+    content:"";
+    position:absolute; inset:0;
+    background:
+      repeating-linear-gradient(90deg, rgba(255,177,0,0.035) 0 1px, transparent 1px 28px);
+    pointer-events:none;
+  }
+  .strip-row{display:flex; align-items:baseline; justify-content:space-between; gap:10px; flex-wrap:wrap;}
+  .strip-label{font-size:10px; letter-spacing:.14em; color:var(--muted); text-transform:uppercase;}
+  .strip-route{
+    font-size:28px; font-weight:600; letter-spacing:.02em;
+    color:var(--amber);
+    display:flex; align-items:center; gap:10px;
+  }
+  .strip-route .arrow{color:var(--muted); font-weight:400; font-size:20px;}
+  .strip-meta{display:flex; gap:22px; margin-top:10px; flex-wrap:wrap;}
+  .strip-meta div{font-size:13px;}
+  .strip-meta .v{color:var(--text); font-size:15px;}
+  .strip-meta .k{color:var(--muted); font-size:10px; letter-spacing:.1em; text-transform:uppercase; display:block; margin-bottom:2px;}
+
+  .calc-row{
+    display:flex; gap:14px; margin-top:16px; flex-wrap:wrap; align-items:stretch;
+  }
+  .calc-block{flex:1; min-width:180px;}
+  .calc-screen{
+    position:relative;
+    background:#04120c;
+    border:1px solid #0e2a1e;
+    border-radius:4px;
+    padding:8px 14px;
+    box-shadow: inset 0 2px 6px rgba(0,0,0,.6);
+  }
+  .calc-screen input{
+    width:100%;
+    background:transparent;
+    border:none;
+    outline:none;
+    color:#5df79b;
+    font-family:'IBM Plex Mono', 'SF Mono', Consolas, monospace;
+    font-size:34px;
+    letter-spacing:.06em;
+    text-align:right;
+    text-shadow:0 0 8px rgba(93,247,155,0.45);
+    padding:2px 0;
+  }
+  .calc-screen input::placeholder{color:#1f5c3d;}
+  .weather-toggle{display:flex; gap:8px; height:100%; align-items:stretch;}
+  .weather-btn{
+    flex:1;
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--muted);
+    border-radius:4px;
+    font-size:13px;
+    font-weight:600;
+    letter-spacing:.03em;
+    cursor:pointer;
+    transition:all .12s;
+  }
+  .weather-btn.active.good{background:rgba(93,247,155,0.12); border-color:#5df79b; color:#5df79b;}
+  .weather-btn.active.bad{background:rgba(255,107,107,0.12); border-color:var(--danger); color:var(--danger);}
+  .weather-btn:hover{border-color:var(--muted);}
+
+  .drop{
+    border:1.5px dashed var(--line);
+    border-radius:6px;
+    padding:22px;
+    text-align:center;
+    color:var(--muted);
+    cursor:pointer;
+    transition:border-color .15s, color .15s, background .15s;
+    margin-bottom:18px;
+  }
+  .drop:hover, .drop.drag{
+    border-color:var(--amber);
+    color:var(--text);
+    background:rgba(255,177,0,0.04);
+  }
+  .drop input{display:none;}
+  .drop .big{font-size:14px; margin-bottom:4px;}
+  .drop .small{font-size:11px; color:var(--muted);}
+
+  .warn{
+    display:none;
+    font-size:12px;
+    color:var(--danger);
+    margin:-8px 0 18px;
+    padding:8px 10px;
+    background:rgba(255,107,107,0.08);
+    border:1px solid rgba(255,107,107,0.25);
+    border-radius:4px;
+  }
+
+  h2.section{
+    font-size:11px; letter-spacing:.14em; text-transform:uppercase;
+    color:var(--muted); margin:26px 0 10px; font-weight:600;
+    display:flex; align-items:center; gap:8px;
+  }
+  h2.section::after{content:""; flex:1; height:1px; background:var(--line);}
+
+  .cat{margin-bottom:4px;}
+  .cat-title{font-size:12px; color:var(--cyan); margin:16px 0 8px; font-weight:600; letter-spacing:.03em;}
+  .chips{display:flex; flex-wrap:wrap; gap:8px;}
+  .chip{
+    border:1px solid var(--line);
+    background:var(--panel);
+    color:var(--text);
+    padding:8px 12px;
+    border-radius:16px;
+    font-size:13px;
+    cursor:pointer;
+    transition:all .12s;
+    user-select:none;
+  }
+  .chip:hover{border-color:var(--muted);}
+  .chip.active{
+    background:rgba(82,214,200,0.12);
+    border-color:var(--cyan);
+    color:var(--cyan);
+  }
+  .chip .del{
+    margin-left:8px; color:var(--muted); font-weight:400;
+  }
+  .chip .del:hover{color:var(--danger);}
+
+  .addchip{
+    border:1px dashed var(--line);
+    background:transparent;
+    color:var(--muted);
+    padding:8px 12px;
+    border-radius:16px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  .addchip:hover{border-color:var(--amber); color:var(--amber);}
+
+  .addcat-btn{
+    margin-top:16px;
+    background:none; border:1px dashed var(--line); color:var(--muted);
+    padding:8px 14px; border-radius:4px; font-size:12px; cursor:pointer;
+  }
+  .addcat-btn:hover{border-color:var(--amber); color:var(--amber);}
+
+  .composer{
+    margin-top:28px;
+    background:var(--panel);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:16px;
+  }
+  .composer-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;}
+  .composer-head .lbl{font-size:11px; letter-spacing:.12em; text-transform:uppercase; color:var(--muted);}
+  textarea{
+    width:100%;
+    min-height:140px;
+    background:var(--bg);
+    border:1px solid var(--line);
+    border-radius:4px;
+    color:var(--text);
+    font-size:14px;
+    line-height:1.5;
+    padding:12px;
+    resize:vertical;
+    font-family:inherit;
+  }
+  textarea:focus{outline:none; border-color:var(--cyan);}
+
+  .actions{display:flex; gap:10px; margin-top:12px;}
+  button.primary{
+    flex:1;
+    background:var(--amber);
+    color:#1a1200;
+    border:none;
+    padding:12px;
+    border-radius:4px;
+    font-size:14px;
+    font-weight:600;
+    cursor:pointer;
+    transition:filter .12s;
+  }
+  button.primary:hover{filter:brightness(1.08);}
+  button.primary:active{filter:brightness(.92);}
+  button.ghost{
+    background:none;
+    border:1px solid var(--line);
+    color:var(--muted);
+    padding:12px 16px;
+    border-radius:4px;
+    font-size:13px;
+    cursor:pointer;
+  }
+  button.ghost:hover{border-color:var(--muted); color:var(--text);}
+
+  .copied{
+    color:var(--cyan);
+    font-size:12px;
+    text-align:center;
+    margin-top:8px;
+    height:14px;
+    opacity:0;
+    transition:opacity .2s;
+  }
+  .copied.show{opacity:1;}
+
+  dialog{
+    background:var(--panel);
+    color:var(--text);
+    border:1px solid var(--line);
+    border-radius:6px;
+    padding:18px;
+    width:min(340px, 90vw);
+  }
+  dialog::backdrop{background:rgba(0,0,0,.6);}
+  dialog label{display:block; font-size:11px; color:var(--muted); text-transform:uppercase; letter-spacing:.08em; margin:10px 0 4px;}
+  dialog input, dialog textarea, dialog select{
+    width:100%; background:var(--bg); border:1px solid var(--line); color:var(--text);
+    padding:8px; border-radius:4px; font-size:13px; font-family:inherit;
+  }
+  dialog textarea{min-height:70px; resize:vertical;}
+  dialog .drow{display:flex; gap:8px; margin-top:16px;}
+  dialog .drow button{flex:1; padding:9px; border-radius:4px; font-size:13px; cursor:pointer;}
+  dialog .drow .save{background:var(--amber); border:none; color:#1a1200; font-weight:600;}
+  dialog .drow .cancel{background:none; border:1px solid var(--line); color:var(--muted);}
+
+  footer{
+    text-align:center; color:var(--line); font-size:10px; letter-spacing:.1em;
+    margin-top:40px; text-transform:uppercase;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div style="font-size:11px; letter-spacing:.18em; text-transform:uppercase; color:var(--muted); text-align:center; margin-bottom:10px;">Rob Flight Family Message</div>
+
+  <div class="strip">
+    <div class="strip-row">
+      <div>
+        <div class="strip-label">Flight</div>
+        <div class="strip-route mono" id="flightHeadline">NO FILE LOADED</div>
+      </div>
+    </div>
+
+    <div class="calc-row">
+      <div class="calc-block">
+        <div class="strip-label" style="margin-bottom:6px;">Flight time (H+MM)</div>
+        <div class="calc-screen">
+          <input type="text" id="flightTimeInput" placeholder="0+00" class="mono" inputmode="numeric">
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <div class="drop" id="drop">
+    <div class="big">Drop the PFR export here, or click to choose</div>
+    <div class="small">Filename only is read. Nothing is uploaded, nothing else in the file is opened.</div>
+    <input type="file" id="fileInput">
+  </div>
+  <div class="warn" id="warn">Couldn't find a recognizable flight pattern in that filename. You can still build a message below, just no auto-filled route.</div>
+
+  <h2 class="section">Build the message</h2>
+  <div id="categories"></div>
+  <button class="addcat-btn" id="addCatBtn">+ Add category</button>
+
+  <div class="composer">
+    <div class="composer-head">
+      <div style="display:flex; align-items:baseline; gap:10px;">
+        <span class="lbl">Message</span>
+        <span class="mono" id="charCount" style="font-size:12px; color:var(--muted);">0 / 150</span>
+      </div>
+      <button class="ghost" id="clearBtn" style="padding:6px 10px; font-size:11px;">Clear</button>
+    </div>
+    <textarea id="output" maxlength="150" placeholder="Tap items above to build your message, or just type here."></textarea>
+    <div class="actions">
+      <button class="primary" id="copyBtn">Copy message</button>
+    </div>
+    <div class="copied" id="copiedMsg">Copied to clipboard</div>
+  </div>
+
+  <footer>Rob Flight Family Message · Filename parsed locally · nothing sent anywhere</footer>
+</div>
+
+<dialog id="addDialog">
+  <div style="font-size:14px; font-weight:600; margin-bottom:4px;">New item</div>
+  <label>Category</label>
+  <select id="dCat"></select>
+  <label>Short label (on the button)</label>
+  <input id="dLabel" maxlength="40" placeholder="e.g. Bumpy climbout">
+  <label>Message text</label>
+  <textarea id="dText" placeholder="Text inserted into the message. Use {flight}, {route}, {date}, {orig}, {dest} to pull in flight info."></textarea>
+  <div class="drow">
+    <button class="cancel" id="dCancel">Cancel</button>
+    <button class="save" id="dSave">Add item</button>
+  </div>
+</dialog>
+
+<dialog id="addCatDialog">
+  <div style="font-size:14px; font-weight:600; margin-bottom:4px;">New category</div>
+  <label>Name</label>
+  <input id="dCatName" maxlength="30" placeholder="e.g. Catering">
+  <div class="drow">
+    <button class="cancel" id="dCatCancel">Cancel</button>
+    <button class="save" id="dCatSave">Add category</button>
+  </div>
+</dialog>
+
+<script>
+const STORAGE_KEY = 'crewmsg.items.v10';
+const DEFAULT_ITEMS = [
+  {cat:"Timing", label:"None", text:"", default:true},
+  {cat:"Timing", label:"Short taxi", text:"Quick taxi to the runway today."},
+  {cat:"Weather", label:"Good to get up at 10K", text:"", default:true},
+  {cat:"Weather", label:"Bad soon after takeoff", text:"Bad weather after takeoff, be seated till we let you know."},
+  {cat:"Weather", label:"Bad midway through", text:"We will let you know when to be seated before the weather midway."},
+  {cat:"Weather", label:"Bad on arrival", text:"We will let you know when to be seated for the weather on arrival."}
+];
+
+function loadItems(){
+  try{
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if(raw) return JSON.parse(raw);
+  }catch(e){}
+  return DEFAULT_ITEMS.slice();
+}
+function saveItems(items){
+  try{ localStorage.setItem(STORAGE_KEY, JSON.stringify(items)); }catch(e){}
+}
+
+let items = loadItems();
+let flightInfo = { flight:null, route:null, date:null, tail:null };
+let selected = items.filter(i => i.default); // one default per category, pre-selected
+
+function itemId(it){ return it.cat + '::' + it.label; }
+
+function parseFilename(name){
+  // e.g. N998AT_DAL2944_260821_KCAE_KATL_U260825203003_eff.PFRShared
+  const m = name.match(/^([A-Z0-9]{4,6})_([A-Z]{3}\d{1,4})_(\d{6})_([A-Z]{4})_([A-Z]{4})_/i);
+  if(!m) return null;
+  const [, tail, flight, , orig, dest] = m;
+  return {
+    tail: tail.toUpperCase(),
+    flight: flight.toUpperCase(),
+    orig: orig.toUpperCase(),
+    dest: dest.toUpperCase()
+  };
+}
+
+function shortCode(code){
+  return (code && code.length === 4 && code.startsWith('K')) ? code.slice(1) : code;
+}
+
+function applyFilenameToFlightInfo(name){
+  const info = parseFilename(name);
+  const headline = document.getElementById('flightHeadline');
+  const warn = document.getElementById('warn');
+  if(!info){
+    if(warn) warn.style.display = 'block';
+    return;
+  }
+  if(warn) warn.style.display = 'none';
+  flightInfo.orig = info.orig;
+  flightInfo.dest = info.dest;
+  flightInfo.flight = info.flight;
+  flightInfo.tail = info.tail;
+  flightInfo.route = info.orig + ' \u2192 ' + info.dest;
+  if(headline) headline.textContent = info.orig + ' \u2192 ' + info.dest;
+}
+
+function fillTemplate(text){
+  return text
+    .replaceAll('{flight}', flightInfo.flight || '[flight]')
+    .replaceAll('{route}', flightInfo.route || '[route]')
+    .replaceAll('{date}', flightInfo.date || '[date]')
+    .replaceAll('{orig}', flightInfo.orig || '[orig]')
+    .replaceAll('{dest}', flightInfo.dest || '[dest]')
+    .replaceAll('{destName}', flightInfo.destName || '[destination]')
+    .replaceAll('{origName}', flightInfo.origName || '[origin]')
+    .replaceAll('{flighttime}', flightInfo.flighttime || '[flight time]')
+    .replaceAll('{tzphrase}', flightInfo.tzphrase || '[time zone]')
+    .replaceAll('{FO_or_CA}', 'FO');
+}
+
+function renderCategories(){
+  const container = document.getElementById('categories');
+  container.innerHTML = '';
+  const cats = [...new Set(items.map(i => i.cat))];
+  cats.forEach(cat => {
+    const catItems = items.filter(i => i.cat === cat);
+    const block = document.createElement('div');
+    block.className = 'cat';
+    const title = document.createElement('div');
+    title.className = 'cat-title';
+    title.textContent = cat;
+    block.appendChild(title);
+    const chips = document.createElement('div');
+    chips.className = 'chips';
+    catItems.forEach(it => {
+      const chip = document.createElement('div');
+      const isActive = selected.some(s => itemId(s) === itemId(it));
+      chip.className = 'chip' + (isActive ? ' active' : '');
+      chip.innerHTML = it.label + '<span class="del" title="Remove item">×</span>';
+      chip.querySelector('.del').addEventListener('click', (e) => {
+        e.stopPropagation();
+        items = items.filter(x => itemId(x) !== itemId(it));
+        selected = selected.filter(x => itemId(x) !== itemId(it));
+        saveItems(items);
+        renderCategories();
+        renderOutput();
+      });
+      chip.addEventListener('click', () => {
+        toggleItem(it);
+      });
+      chips.appendChild(chip);
+    });
+    const addBtn = document.createElement('div');
+    addBtn.className = 'addchip';
+    addBtn.textContent = '+ item';
+    addBtn.addEventListener('click', () => openAddDialog(cat));
+    chips.appendChild(addBtn);
+    block.appendChild(chips);
+    container.appendChild(block);
+  });
+}
+
+function toggleItem(it){
+  const idx = selected.findIndex(s => itemId(s) === itemId(it));
+  if(idx >= 0){
+    // clicking the item that's already selected in this category turns it off
+    selected.splice(idx, 1);
+  } else {
+    // only one selection allowed per category — swap out whatever else was picked here
+    selected = selected.filter(s => s.cat !== it.cat);
+    selected.push(it);
+  }
+  renderCategories();
+  renderOutput();
+}
+
+const CHAR_LIMIT = 150;
+
+function formatFlightTime(digits){
+  // digits is the raw H+MM digit buffer (e.g. "222" -> "2+22", "1030" -> "10+30")
+  if(!digits) return '';
+  if(digits.length <= 2) return '0+' + digits.padStart(2, '0');
+  const minutes = digits.slice(-2);
+  const hours = digits.slice(0, -2);
+  return hours + '+' + minutes;
+}
+
+function greetingWord(){
+  const hour = new Date().getHours();
+  if(hour < 12) return 'morning';
+  if(hour < 18) return 'afternoon';
+  return 'evening';
+}
+
+function flightTimeForMessage(){
+  const ft = flightInfo.flighttime;
+  if(!ft) return '[time]';
+  const m = ft.match(/^(\d+)\+(\d{2})$/);
+  if(m && parseInt(m[1], 10) === 0) return `${ft} mins`;
+  return ft;
+}
+
+function buildBaseLine(){
+  const greeting = 'Good ' + greetingWord() + ',';
+  const hasRoute = flightInfo.orig && flightInfo.dest;
+  const hasTime = !!flightInfo.flighttime;
+  if(hasRoute){
+    const orig = shortCode(flightInfo.orig);
+    const dest = shortCode(flightInfo.dest);
+    const timePart = hasTime ? `, flight time is ${flightTimeForMessage()}` : '';
+    return `${greeting} ${orig}-${dest}${timePart}.`;
+  }
+  if(hasTime){
+    return `${greeting} flight time is ${flightTimeForMessage()}.`;
+  }
+  return '';
+}
+
+function weatherSentence(){
+  const sel = selected.find(s => s.cat === 'Weather');
+  if(sel && sel.text && sel.text.trim()){
+    return fillTemplate(sel.text);
+  }
+  // "Good to get up at 10K" (or nothing selected) is the default good-weather line
+  return 'The weather looks good, you are good to get up at 10k.';
+}
+
+function assembleMessage(includeClosing){
+  const base = buildBaseLine();
+  const timingSel = selected.find(s => s.cat === 'Timing');
+  const timingText = timingSel ? fillTemplate(timingSel.text) : '';
+  const weatherText = weatherSentence();
+  const closingText = includeClosing ? 'Let us know if you need anything.' : '';
+  const restText = [timingText, weatherText, closingText].filter(t => t.trim()).join(' ');
+  return [base, restText].filter(Boolean).join(' ');
+}
+
+function renderOutput(){
+  const out = document.getElementById('output');
+  let msg = assembleMessage(true);
+  if(msg.length > CHAR_LIMIT) msg = assembleMessage(false); // over budget — drop the closing line first
+  out.value = msg.slice(0, CHAR_LIMIT); // absolute safety net, shouldn't normally trigger
+  updateCharCount();
+}
+
+function updateCharCount(){
+  const out = document.getElementById('output');
+  const count = document.getElementById('charCount');
+  const len = out.value.length;
+  count.textContent = len + ' / ' + CHAR_LIMIT;
+  count.style.color = len >= CHAR_LIMIT ? 'var(--danger)' : (len >= CHAR_LIMIT - 20 ? 'var(--amber)' : 'var(--muted)');
+}
+
+// ---- file input / drop ----
+const drop = document.getElementById('drop');
+const fileInput = document.getElementById('fileInput');
+drop.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', () => {
+  if(fileInput.files.length) handleFile(fileInput.files[0].name);
+});
+['dragenter','dragover'].forEach(evt => {
+  drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.add('drag'); });
+});
+['dragleave','drop'].forEach(evt => {
+  drop.addEventListener(evt, e => { e.preventDefault(); drop.classList.remove('drag'); });
+});
+drop.addEventListener('drop', e => {
+  const f = e.dataTransfer.files[0];
+  if(f) handleFile(f.name);
+});
+function handleFile(name){
+  applyFilenameToFlightInfo(name);
+  flightDigits = '';
+  document.getElementById('flightTimeInput').value = '';
+  renderOutput();
+}
+
+// ---- add item dialog ----
+const addDialog = document.getElementById('addDialog');
+function openAddDialog(presetCat){
+  const catSel = document.getElementById('dCat');
+  const cats = [...new Set(items.map(i => i.cat))];
+  catSel.innerHTML = cats.map(c => `<option value="${c}" ${c===presetCat?'selected':''}>${c}</option>`).join('');
+  document.getElementById('dLabel').value = '';
+  document.getElementById('dText').value = '';
+  addDialog.showModal();
+}
+document.getElementById('dCancel').addEventListener('click', () => addDialog.close());
+document.getElementById('dSave').addEventListener('click', () => {
+  const cat = document.getElementById('dCat').value;
+  const label = document.getElementById('dLabel').value.trim();
+  const text = document.getElementById('dText').value.trim();
+  if(!label || !text) return;
+  items.push({cat, label, text});
+  saveItems(items);
+  renderCategories();
+  addDialog.close();
+});
+
+// ---- add category dialog ----
+const addCatDialog = document.getElementById('addCatDialog');
+document.getElementById('addCatBtn').addEventListener('click', () => {
+  document.getElementById('dCatName').value = '';
+  addCatDialog.showModal();
+});
+document.getElementById('dCatCancel').addEventListener('click', () => addCatDialog.close());
+document.getElementById('dCatSave').addEventListener('click', () => {
+  const name = document.getElementById('dCatName').value.trim();
+  if(!name) return;
+  // create an empty-ish category by immediately opening add-item for it
+  addCatDialog.close();
+  openAddDialog(name);
+});
+
+// ---- output / copy / clear ----
+let flightDigits = ''; // raw digits typed so far (max 4: up to 2 hour digits + 2 minute digits)
+const flightTimeInput = document.getElementById('flightTimeInput');
+
+function updateFlightTimeDisplay(){
+  const formatted = formatFlightTime(flightDigits);
+  flightTimeInput.value = formatted;
+  flightInfo.flighttime = formatted;
+  flightTimeInput.setSelectionRange(formatted.length, formatted.length);
+  renderOutput();
+}
+
+flightTimeInput.addEventListener('input', (e) => {
+  const type = e.inputType;
+  if(type === 'insertText' && e.data && /[0-9]/.test(e.data)){
+    flightDigits = (flightDigits + e.data).slice(-4);
+  } else if(type === 'deleteContentBackward' || type === 'deleteContentForward'){
+    flightDigits = flightDigits.slice(0, -1);
+  } else {
+    // paste, autofill, IME composition, or any browser we can't read inputType from —
+    // fall back to reading whatever digits ended up in the field
+    flightDigits = e.target.value.replace(/[^0-9]/g, '').slice(-4);
+  }
+  updateFlightTimeDisplay();
+});
+flightTimeInput.addEventListener('focus', () => {
+  flightDigits = '';
+  updateFlightTimeDisplay();
+});
+flightTimeInput.addEventListener('click', () => {
+  flightDigits = '';
+  updateFlightTimeDisplay();
+});
+
+document.getElementById('output').addEventListener('input', () => {
+  // manual edits just live in the textarea; don't fight the user
+  updateCharCount();
+});
+document.getElementById('clearBtn').addEventListener('click', () => {
+  selected = [];
+  renderCategories();
+  renderOutput();
+});
+document.getElementById('copyBtn').addEventListener('click', async () => {
+  const out = document.getElementById('output');
+  try{
+    await navigator.clipboard.writeText(out.value);
+  }catch(e){
+    out.select();
+    document.execCommand('copy');
+  }
+  const msg = document.getElementById('copiedMsg');
+  msg.classList.add('show');
+  setTimeout(() => msg.classList.remove('show'), 1400);
+});
+
+try{
+  renderCategories();
+
+  // If opened with ?filename=<the PFRShared filename>, apply it quietly (for Shortcut sharing)
+  const urlFilename = new URLSearchParams(window.location.search).get('filename');
+  if(urlFilename){
+    applyFilenameToFlightInfo(urlFilename);
+  }
+
+  renderOutput();
+}catch(err){
+  const box = document.createElement('div');
+  box.style.cssText = 'background:#3a1414;border:1px solid #ff6b6b;color:#ffb3b3;padding:12px;border-radius:6px;margin:12px 0;font-family:monospace;font-size:12px;white-space:pre-wrap;';
+  box.textContent = 'Something failed to load: ' + (err && err.message ? err.message : err);
+  document.getElementById('categories').before(box);
+}
+</script>
+</body>
+</html>
